@@ -35,6 +35,7 @@ const CATEGORIES_BY_BOARD: Record<string, string[]> = {
   ],
   accesos: ["Marketing", "Comercial", "Desarrollo", "Contenidos", "RRSS"],
   updates: [
+    "Reuniones",
     "Comercial",
     "Contenido audiovisual",
     "Producto Amplify",
@@ -135,7 +136,7 @@ export default function ResourceBoard({
               </span>
             )}
             {r.description && (
-              <p className="text-sm text-ink/60 mt-1.5">{r.description}</p>
+              <p className="text-sm text-ink/60 mt-1.5 whitespace-pre-line line-clamp-6">{r.description}</p>
             )}
 
             {r.image_url && (
@@ -292,7 +293,7 @@ function ResourcePreview({
               {resource.title}
             </h2>
             {resource.description && (
-              <p className="text-ink/60 mt-1">{resource.description}</p>
+              <p className="text-ink/60 mt-1 whitespace-pre-line">{resource.description}</p>
             )}
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
