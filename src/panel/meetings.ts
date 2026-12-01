@@ -13,9 +13,12 @@ export type MeetingSeed = {
   decisions: string[];
   points: { title: string; text: string }[];
   tasks: { title: string; desc: string; who: string; dept: string; priority: "alta" | "media" | "baja"; project?: string }[];
+  notes?: string;
 };
 
-export const MEETINGS: MeetingSeed[] = [
+import { GEMINI_MEETINGS } from "./meetings-gemini";
+
+const SEED_MEETINGS: MeetingSeed[] = [
   {
     id: "m-2026-11-23-wip",
     title: "Amplify ES · WIP",
@@ -156,6 +159,22 @@ export const MEETINGS: MeetingSeed[] = [
   },
 ];
 
+// Reuniones del calendario con notas de Gemini: resumen + puntos y, en «Notas», los próximos pasos.
+const FROM_GEMINI: MeetingSeed[] = GEMINI_MEETINGS.map((m) => ({
+  id: m.id,
+  title: m.title,
+  date: m.date,
+  attendees: m.attendees ?? [],
+  url: m.url ?? "",
+  summary: m.headline + (m.points.length ? "\n\n" + m.points.map(([t, x]) => `• ${t}: ${x}`).join("\n") : ""),
+  decisions: m.decisions ?? [],
+  points: [],
+  tasks: [],
+  notes: m.steps.length ? "Próximos pasos acordados:\n" + m.steps.map((x) => `• ${x}`).join("\n") : "",
+}));
+
+export const MEETINGS: MeetingSeed[] = [...SEED_MEETINGS, ...FROM_GEMINI];
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type State = Record<string, any> & { tasks: any[]; members: { id: string; name: string }[] };
 
@@ -191,7 +210,7 @@ export function importMeetings(state: State): { state: State; added: number } {
         summary: m.summary,
         decisions: m.decisions,
         points: m.points,
-        notes: "",
+        notes: m.notes ?? "",
         url: m.url,
         createdAt: Date.now(),
       });
