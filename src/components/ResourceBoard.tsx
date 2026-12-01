@@ -22,6 +22,29 @@ function hostOf(url: string) {
   }
 }
 
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+// Mes de una tarjeta (AAAA-MM): la fecha del título si la tiene («… 24/11», «11/08/2026»), si no, la de creación.
+function monthOf(r: Resource): string {
+  const created = new Date(r.created_at);
+  const m = r.title.match(/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/);
+  if (m) {
+    const mon = Number(m[2]);
+    if (mon >= 1 && mon <= 12) {
+      let year = m[3] ? Number(m[3].length === 2 ? "20" + m[3] : m[3]) : created.getFullYear();
+      if (!m[3] && mon > created.getMonth() + 2) year -= 1;
+      return `${year}-${String(mon).padStart(2, "0")}`;
+    }
+  }
+  return `${created.getFullYear()}-${String(created.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function monthLabel(key: string) {
+  const [y, m] = key.split("-").map(Number);
+  const s = MESES[m - 1] + " " + y;
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 function normalizeUrl(url: string) {
   return url.startsWith("http") ? url : `https://${url}`;
 }
@@ -57,7 +80,21 @@ export default function ResourceBoard({
   const [pending, startTransition] = useTransition();
 
   const cats = CATEGORIES_BY_BOARD[board] ?? [];
-  const visible = cat ? resources.filter((r) => r.category === cat) : resources;
+  // En Updates las tarjetas se guardan por meses, con un selector arriba.
+  const byMonth = board === "updates";
+  const months = byMonth ? Array.from(new Set(resources.map(monthOf))).sort().reverse() : [];
+  const [month, setMonth] = useState<string>(() => {
+    const now = new Date();
+    const cur = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    return months.includes(cur) ? cur : months[0] ?? "";
+  });
+  const visible = resources
+    .filter((r) => !cat || r.category === cat)
+    .filter((r) => !byMonth || !month || monthOf(r) === month)
+    .sort((a, b) => (byMonth ? b.created_at.localeCompare(a.created_at) : 0));
+  const groups: [string, Resource[]][] = byMonth && !month
+    ? months.map((k) => [k, visible.filter((r) => monthOf(r) === k)] as [string, Resource[]]).filter(([, rs]) => rs.length > 0)
+    : [["", visible]];
 
   const TITLES: Record<Board, { title: string; subtitle: string }> = {
     contenido: {
@@ -100,6 +137,45 @@ export default function ResourceBoard({
         </button>
       </div>
 
+      {byMonth && months.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 mb-3">
+          <label className="text-sm text-ink/50" htmlFor="mes-updates">Mes</label>
+          <select
+            id="mes-updates"
+            value={month}
+            onChange={(e) => setMonth(e.target.value)}
+            className="px-3 py-1.5 text-sm rounded-lg border border-[#ebebe8] bg-white text-ink"
+          >
+            {months.map((k) => (
+              <option key={k} value={k}>
+                {monthLabel(k)} · {resources.filter((r) => monthOf(r) === k).length}
+              </option>
+            ))}
+            <option value="">Todos los meses</option>
+          </select>
+          {months.indexOf(month) > -1 && (
+            <span className="flex gap-1">
+              <button
+                onClick={() => setMonth(months[months.indexOf(month) + 1] ?? month)}
+                disabled={months.indexOf(month) >= months.length - 1}
+                className="px-2 py-1 text-sm rounded-lg border border-[#ebebe8] text-ink/60 hover:text-ink disabled:opacity-30"
+                title="Mes anterior"
+              >
+                ‹
+              </button>
+              <button
+                onClick={() => setMonth(months[months.indexOf(month) - 1] ?? month)}
+                disabled={months.indexOf(month) <= 0}
+                className="px-2 py-1 text-sm rounded-lg border border-[#ebebe8] text-ink/60 hover:text-ink disabled:opacity-30"
+                title="Mes siguiente"
+              >
+                ›
+              </button>
+            </span>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-wrap gap-2 mb-5">
         {["", ...cats].map((c) => (
           <button
@@ -122,8 +198,15 @@ export default function ResourceBoard({
         </p>
       )}
 
+      {resources.length > 0 && visible.length === 0 && (
+        <p className="text-ink/40">No hay tarjetas en este mes con este filtro.</p>
+      )}
+
+      {groups.map(([gk, list]) => (
+      <div key={gk || "all"} className={gk ? "mb-8" : ""}>
+      {gk && <h2 className="text-lg font-semibold text-ink mb-3">{monthLabel(gk)}</h2>}
       <div className="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {visible.map((r) => (
+        {list.map((r) => (
           <div
             key={r.id}
             onClick={() => setPreview(r)}
@@ -242,6 +325,8 @@ export default function ResourceBoard({
           </div>
         ))}
       </div>
+      </div>
+      ))}
 
       {open && (
         <ResourceModal

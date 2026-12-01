@@ -124,6 +124,7 @@
     "Landings": "Landing pages", "Estrategia y documentos": "Strategy & documents", "Comunidad y producto": "Community & product", "Datos y CRM": "Data & CRM", "Herramientas": "Tools",
     // Meses y días
     "Enero": "January", "Febrero": "February", "Marzo": "March", "Abril": "April", "Mayo": "May", "Junio": "June", "Julio": "July", "Agosto": "August",
+    "Todos los meses": "All months", "Mes anterior": "Previous month", "Mes siguiente": "Next month", "Mes": "Month", "No hay tarjetas en este mes con este filtro.": "No cards this month with this filter.",
     "Septiembre": "September", "Octubre": "October", "Noviembre": "November", "Diciembre": "December",
     "enero": "January", "febrero": "February", "marzo": "March", "abril": "April", "mayo": "May", "junio": "June", "julio": "July", "agosto": "August",
     "septiembre": "September", "octubre": "October", "noviembre": "November", "diciembre": "December",
@@ -233,6 +234,8 @@
     [/^hace (\d+) min$/, "$1 min ago"],
     [/^vencida hace (\d+)d$/, "overdue by $1d"],
     [/^(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre) (\d{4})$/i, function (m, mo, y) { return (D[mo] || D[mo.toLowerCase()] || mo) + " " + y; }],
+    [/^(Enero|Febrero|Marzo|Abril|Mayo|Junio|Julio|Agosto|Septiembre|Octubre|Noviembre|Diciembre) (\d{4}) · (\d+)$/, function (m, mo, y, n) { return D[mo] + " " + y + " · " + n; }],
+    [/^Todos los meses · (\d+)$/, "All months · $1"],
     [/^Ver (\d+)$/, "View $1"],
     [/^en (AMP-\d+) · /, "in $1 · "],
     [/^Enlace de (AMP-\d+) copiado$/, "Link to $1 copied"],
