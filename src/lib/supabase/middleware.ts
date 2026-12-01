@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 // Direcciones del panel de tareas: todas las sirve el panel ("/"), que coloca la vista
 // según la dirección. Contenido, Accesos, RRSS, Updates e Informes son también páginas
 // propias: con ?embed=1 (dentro del panel) se sirven ellas mismas.
-const PANEL_PATHS = /^\/(tablero|lista|recursos|tareas?\/[^/]+|proyectos(\/[^/]+)?|reuniones(\/[^/]+)?)\/?$/;
+const PANEL_PATHS = /^\/(tablero|lista|recursos|tareas?\/[^/]+|proyectos(\/[^/]+)?|reuniones(\/[^/]+)?|por-aprobar)\/?$/;
 const EMBEDDABLE = /^\/(informes|contenido|accesos|rrss|updates)\/?$/;
 export function isPanelPath(request: NextRequest) {
   const path = request.nextUrl.pathname;
