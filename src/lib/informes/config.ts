@@ -10,7 +10,8 @@ export const DEFAULT_FUNNELS: FunnelConfig[] = [
     name: "Intensivo Marca Personal",
     landing: "https://amp.amplifyesp.com/intensivo-marca-personal",
     campaignKeywords: ["intensivo", "masterclass"],
-    tags: { registro: "", asistio: "", cita: "", compra: "" },
+    // compra: etiquetas que pone el webhook de Whop al pagar el intensivo
+    tags: { registro: "", asistio: "", cita: "", compra: "compra-intensivo, acceso-intensivo, intensivo-comprador" },
     pipelineId: "",
     pipelineName: "Masterclass Pipeline Funnel - BF",
     purchaseStage: "Acceso compra",
@@ -45,7 +46,7 @@ function clean(f: Partial<FunnelConfig>, base: FunnelConfig): FunnelConfig {
       registro: str(tags.registro, base.tags.registro),
       asistio: str(tags.asistio, base.tags.asistio),
       cita: str(tags.cita, base.tags.cita),
-      compra: str(tags.compra, base.tags.compra),
+      compra: str(tags.compra, base.tags.compra) || base.tags.compra,
     },
     pipelineId: str(f.pipelineId, base.pipelineId),
     pipelineName: str(f.pipelineName, base.pipelineName),

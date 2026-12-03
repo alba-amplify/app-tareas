@@ -310,7 +310,7 @@ function Settings({ config, onClose, onSaved }: { config: InformesConfig; onClos
 /* ---------- vista ---------- */
 export default function Informes() {
   const [funnel, setFunnel] = useState<string>("");
-  const [range, setRange] = useState<Range>("7");
+  const [range, setRange] = useState<Range>("30");
   const [origin, setOrigin] = useState<Origin>("all");
   const [demo, setDemo] = useState(false);
   const [adsFilter, setAdsFilter] = useState<"all" | "active">("all");

@@ -206,12 +206,21 @@ export async function buildReport(f: FunnelConfig, range: Range, fresh = false, 
       const buySet = new Set(pl.stages.filter((s) => buyNames.includes(normName(s.name))).map((s) => s.id));
       let buyAt = buyNames.length === 1 ? pl.stages.findIndex((s) => normName(s.name) === buyNames[0]) : -1;
       if (buyAt < 0 && !buySet.size) buyAt = find(/compra|ganad|acceso/);
+      // Etapas que no son compra aunque vayan después en el pipeline (p. ej. «Pago fallido»)
+      const notBuy = (o: GhlOpportunity) => /fallid|rechaz|reembols/.test(stageName(o));
+      // Etiquetas de compra (las pone el webhook de Whop): compran aunque la oportunidad no se mueva
+      const buyTags = f.tags.compra.split(",").map(normName).filter(Boolean);
       const citaAt = find(/cita|llamada|agend/);
       const asisAt = find(/asist/);
       const stageName = (o: GhlOpportunity) => normName(pl.stages[idx.get(o.pipelineStageId || "") ?? -1]?.name || "");
       const lost = (o: GhlOpportunity) => o.status === "lost" || /perdid|no cualific|no contesta|no show/.test(stageName(o));
       const reached = (o: GhlOpportunity, at: number) => at >= 0 && (idx.get(o.pipelineStageId || "") ?? -1) >= at;
-      const bought = (o: GhlOpportunity) => o.status === "won" || buySet.has(o.pipelineStageId || "") || reached(o, buyAt);
+      const bought = (o: GhlOpportunity) =>
+        !notBuy(o) &&
+        (o.status === "won" ||
+          buySet.has(o.pipelineStageId || "") ||
+          reached(o, buyAt) ||
+          (o.contact?.tags || []).some((t) => buyTags.includes(normName(t))));
 
       // Solo las oportunidades de los contactos del funnel (si el pipeline es compartido)
       let regList = regContacts;
@@ -224,11 +233,15 @@ export async function buildReport(f: FunnelConfig, range: Range, fresh = false, 
       const paidSet = ghl.value.paid ?? new Set<string>(), orgSet = ghl.value.org ?? new Set<string>();
       const originOfId = (id: string, tags?: string[]): "paid" | "organico" | "sin" => {
         const t = (tags || []).map((x) => normName(x));
+        // Quien entró por la landing orgánica es orgánico aunque llegue con fbclid
+        // (Instagram añade fbclid a los enlaces de la bio y de las historias).
+        if (t.some((x) => x !== "origen-organico" && /(^|-)organico$/.test(x))) return "organico";
         if (paidSet.has(id) || t.includes("origen-paid")) return "paid";
         if (orgSet.has(id) || t.includes("origen-organico")) return "organico";
         return "sin";
       };
-      const originOfOpp = (o: GhlOpportunity) => originOfId(o.contactId || o.contact?.id || "", o.contact?.tags);
+      const originOfOpp = (o: GhlOpportunity) =>
+        /organico/.test(stageName(o)) ? "organico" : originOfId(o.contactId || o.contact?.id || "", o.contact?.tags);
 
       // Reparto por origen (antes de aplicar el filtro de origen)
       const rows: Record<string, OriginRow> = {
